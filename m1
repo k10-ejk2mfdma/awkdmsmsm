@@ -14939,13 +14939,21 @@ AutoParry.GetNativeClient = LPH_NO_VIRTUALIZE(function(allowGcScan)
                 local okU, vals = pcall(gupv, conn.Function)
                 if okU and type(vals) == "table" then
                     for _, obj in pairs(vals) do
-                        if type(obj) == "table" and ((rawget(obj, "isParryOnCooldown") ~= nil and rawget(obj, "tool") ~= nil) or type(obj.Parry) == "function") then
-                            AutoParry.SetupClient(obj, myChar)
-                            AutoParry.CachedNativeClient = obj
-                            if not AutoParry.CachedDaggerObj and obj.tool then
-                                AutoParry.CachedDaggerObj = obj.tool
+                        if type(obj) == "table" then
+                            local meta = getmetatable(obj)
+                            local idx = type(meta) == "table" and rawget(meta, "__index") or nil
+                            local hasParry = type(rawget(obj, "Parry")) == "function"
+                                or (type(meta) == "table" and type(rawget(meta, "Parry")) == "function")
+                                or (type(idx) == "table" and type(rawget(idx, "Parry")) == "function")
+                            local toolVal = rawget(obj, "tool")
+                            if (rawget(obj, "isParryOnCooldown") ~= nil and toolVal ~= nil) or hasParry then
+                                AutoParry.SetupClient(obj, myChar)
+                                AutoParry.CachedNativeClient = obj
+                                if not AutoParry.CachedDaggerObj and toolVal then
+                                    AutoParry.CachedDaggerObj = toolVal
+                                end
+                                return obj
                             end
-                            return obj
                         end
                     end
                 end
