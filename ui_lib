@@ -428,7 +428,7 @@ function NexaraUI:CreateWindow(opts)
         ResetOnSpawn = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         IgnoreGuiInset = true,
-        DisplayOrder = 50,
+        DisplayOrder = 500,
     }, guiParent)
 
     local WIN_W, WIN_H = 820, 520
