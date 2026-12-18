@@ -5428,6 +5428,7 @@ local function CreateNexaraCustomUI(ctx)
     local LANG_CACHE = {}
     local LANG_DISK_LOADED = {}
     local LANG_PACK_LOADED = {}
+    local LANG_PACK_LOADING = {}
     local LANG_PACK_URLS = {
         TH = {
             "https://raw.githubusercontent.com/k10-ejk2mfdma/awkdmsmsm/refs/heads/main/lang_th.json",
@@ -5446,11 +5447,16 @@ local function CreateNexaraCustomUI(ctx)
         return c
     end
 
+    local function getLangCachePath(lang)
+        local suf = LANG_PACK_URLS[lang] and "_v2.json" or ".json"
+        return ConfigSys.Folder .. "/_lang_" .. lang .. suf
+    end
+
     local function loadLangDiskCache(lang)
         if LANG_DISK_LOADED[lang] or lang == "EN" then return end
         LANG_DISK_LOADED[lang] = true
         if not (isfile and readfile and ConfigSys and ConfigSys.Folder) then return end
-        local path = ConfigSys.Folder .. "/_lang_" .. lang .. ".json"
+        local path = getLangCachePath(lang)
         local okE, ex = pcall(isfile, path)
         if not (okE and ex) then return end
         local okR, raw = pcall(readfile, path)
@@ -5474,7 +5480,7 @@ local function CreateNexaraCustomUI(ctx)
             if makefolder and isfolder and not isfolder(ConfigSys.Folder) then
                 makefolder(ConfigSys.Folder)
             end
-            writefile(ConfigSys.Folder .. "/_lang_" .. lang .. ".json", HttpService:JSONEncode(c))
+            writefile(getLangCachePath(lang), HttpService:JSONEncode(c))
         end)
     end
 
@@ -5503,7 +5509,8 @@ local function CreateNexaraCustomUI(ctx)
 
     local function loadRemoteLangPack(lang)
         local urls = LANG_PACK_URLS[lang]
-        if not urls or LANG_PACK_LOADED[lang] then return false end
+        if not urls or LANG_PACK_LOADED[lang] or LANG_PACK_LOADING[lang] then return false end
+        LANG_PACK_LOADING[lang] = true
         local reqFn = getHttpReqFn()
         local body = nil
         for _, url in ipairs(urls) do
@@ -5516,20 +5523,24 @@ local function CreateNexaraCustomUI(ctx)
                 if ok and type(res) == "table" then
                     local code = res.StatusCode or res.status_code or res.Status or 200
                     local b = res.Body or res.body
-                    if (code == 200 or code == 0) and type(b) == "string" and #b > 20 and b:sub(1, 1) == "{" then
+                    if (code == 200 or code == 0) and type(b) == "string" and #b > 20 and b:match("^%s*{") then
                         body = b
                         break
                     end
                 end
             end
             local ok2, r2 = pcall(function() return game:HttpGet(url) end)
-            if ok2 and type(r2) == "string" and #r2 > 20 and r2:sub(1, 1) == "{" then
+            if ok2 and type(r2) == "string" and #r2 > 20 and r2:match("^%s*{") then
                 body = r2
                 break
             end
         end
-        if not body then return false end
+        if not body then
+            LANG_PACK_LOADING[lang] = nil
+            return false
+        end
         local okD, dec = pcall(function() return HttpService:JSONDecode(body) end)
+        LANG_PACK_LOADING[lang] = nil
         if not (okD and type(dec) == "table") then return false end
         LANG_PACK_LOADED[lang] = true
         local c = getLangCache(lang)
@@ -5981,37 +5992,52 @@ local function CreateNexaraCustomUI(ctx)
                     missing[#missing + 1] = t
                 end
             end
-            if needPack or #missing > 0 then
+            if needPack and not LANG_PACK_LOADING[lang] then
                 LangCodeLbl.Text = "..."
-                showLangToast("Translating UI...", langLabel .. " (" .. tostring(#missing > 0 and #missing or #uniqueTexts) .. " items)", "busy", 0)
+                if fromUser then
+                    showLangToast("Translating UI...", langLabel .. " (loading pack)", "busy", 0)
+                end
                 task.spawn(function()
-                    local okPack = false
-                    local packCnt = 0
-                    if needPack then
-                        okPack = loadRemoteLangPack(lang)
-                        if myTok ~= langApplyTok or not (ScreenGui and ScreenGui.Parent) then return end
-                        if okPack then
-                            packCnt = applyFromCache()
-                            missing = {}
-                            for i = 1, #uniqueTexts do
-                                local t = uniqueTexts[i]
-                                if not cache[t] then
-                                    missing[#missing + 1] = t
+                    local okPack = loadRemoteLangPack(lang)
+                    if Config.UI_Language ~= lang or not (ScreenGui and ScreenGui.Parent) then return end
+                    LangCodeLbl.Text = lang
+                    if okPack then
+                        ApplyLanguage(lang, fromUser)
+                    else
+                        local rem = {}
+                        for i = 1, #uniqueTexts do
+                            local t = uniqueTexts[i]
+                            if not cache[t] then rem[#rem + 1] = t end
+                        end
+                        if #rem > 0 then
+                            local okTr = translateBatch(rem, lang)
+                            if Config.UI_Language ~= lang or not (ScreenGui and ScreenGui.Parent) then return end
+                            local cnt = applyFromCache()
+                            if fromUser then
+                                if okTr or cnt > 0 then
+                                    showLangToast("Translation Complete", langLabel .. " (" .. tostring(cnt) .. " updated)", "ok", 2.6)
+                                else
+                                    showLangToast("Translation Failed", "Could not reach translate server", "err", 3.0)
                                 end
                             end
                         end
                     end
-                    local okTr = (#missing > 0) and translateBatch(missing, lang) or false
+                end)
+            elseif not LANG_PACK_LOADING[lang] and #missing > 0 then
+                LangCodeLbl.Text = "..."
+                showLangToast("Translating UI...", langLabel .. " (" .. tostring(#missing) .. " items)", "busy", 0)
+                task.spawn(function()
+                    local okTr = translateBatch(missing, lang)
                     if myTok ~= langApplyTok or not (ScreenGui and ScreenGui.Parent) then return end
                     LangCodeLbl.Text = lang
-                    local cnt = packCnt + applyFromCache()
-                    if okPack or okTr or cnt > 0 then
+                    local cnt = applyFromCache()
+                    if okTr or cnt > 0 then
                         showLangToast("Translation Complete", langLabel .. " (" .. tostring(cnt) .. " updated)", "ok", 2.6)
                     else
                         showLangToast("Translation Failed", "Could not reach translate server", "err", 3.0)
                     end
                 end)
-            elseif fromUser then
+            elseif fromUser and not LANG_PACK_LOADING[lang] then
                 showLangToast("Language Applied", langLabel .. " (cached)", "ok", 2.0)
             end
         elseif fromUser and immediateCount >= 0 then
