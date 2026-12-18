@@ -1,3 +1,4 @@
+local LPH_NO_VIRTUALIZE = LPH_NO_VIRTUALIZE or function(...) return ... end
 local RenderESP = (function()
 local m_floor = math.floor
 local m_min = math.min
