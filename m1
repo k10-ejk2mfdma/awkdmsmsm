@@ -1,3 +1,4 @@
+local LPH_NO_VIRTUALIZE = LPH_NO_VIRTUALIZE or function(...) return ... end
 do
     function TofCombat.SafeElevateCap()
         if IS_SAFE_EXEC_MODE then return end
