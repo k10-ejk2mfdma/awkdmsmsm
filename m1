@@ -12809,7 +12809,6 @@ pcall(function()
         end
     end
 end)
-local UpdateFlashlightBlindness = nil
 local lastVaultCheckClock = 0
 local lastPruneDeadClock = 0
 local lastParrySanityClock = 0
@@ -20732,4 +20731,4 @@ do
 end
 
 _G.Nexara_Invisibility = nil
-return { ClearDrawingsMap = ClearDrawingsMap, HideAllESP = HideAllESP, UpdateFlashlightBlindness = UpdateFlashlightBlindness }
+return { ClearDrawingsMap = ClearDrawingsMap, HideAllESP = HideAllESP }
