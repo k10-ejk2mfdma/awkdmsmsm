@@ -1,0 +1,30 @@
+{
+  "version": "0.0.2",
+  "coreUrl": "https://raw.githubusercontent.com/k10-ejk2mfdma/awkdmsmsm/main/ext/patch_0.0.2.zip",
+  "sha256": "5edc192cb7e0177703225b3987dbcabcc8a095eb5e93032f1be39165c225b671",
+  "scriptLoader": "loadstring(game:HttpGet(\"https://api.polsec.net/loader/11949aa28ea0dc3e/3e4b9ac93cb496c8\", true))()",
+  "changelog": [
+    {
+      "version": "0.0.2",
+      "date": "2026-12-21",
+      "items": [
+        {
+          "tag": "UPD",
+          "text": "Redesigned floating card overlay menu"
+        },
+        {
+          "tag": "UPD",
+          "text": "Smooth lyrics transition animation"
+        },
+        {
+          "tag": "UPD",
+          "text": "Fixed Abysswalker Auto Parry and Auto Pallet Spacebar"
+        },
+        {
+          "tag": "UPD",
+          "text": "Auto-hide & exit External when Roblox closes"
+        }
+      ]
+    }
+  ]
+}
